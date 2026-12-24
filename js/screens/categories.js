@@ -39,10 +39,16 @@ export async function renderCategoryEdit(el, idArg) {
       <label class="field">Name
         <input id="name" type="text" maxlength="30" value="${esc(existing?.name || '')}">
       </label>
-      <div class="field">Icon
+      <label class="field">Icon (type or paste any emoji, or pick one)
+        <input id="icon" type="text" maxlength="8" value="${esc(icon)}" style="font-size:1.6rem">
+      </label>
+      <div class="field">
         <div class="chips" id="icons">${ICONS.map((i) => `<button type="button" class="chip" data-icon="${i}">${i}</button>`).join('')}</div>
       </div>
-      <div class="field">Color
+      <label class="field">Color (pick any, or choose a preset)
+        <input id="color" type="color" value="${esc(color)}" style="height:48px;padding:4px">
+      </label>
+      <div class="field">
         <div class="chips" id="colors">${COLORS.map((c) => `<button type="button" class="chip swatch" data-color="${c}" style="--c:${c};background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
       </div>
       <p id="error" class="error" role="alert" hidden></p>
@@ -54,6 +60,8 @@ export async function renderCategoryEdit(el, idArg) {
   const paint = () => {
     el.querySelectorAll('#icons .chip').forEach((b) => b.classList.toggle('on', b.dataset.icon === icon));
     el.querySelectorAll('#colors .chip').forEach((b) => b.classList.toggle('on', b.dataset.color === color));
+    el.querySelector('#icon').value = icon;
+    el.querySelector('#color').value = color;
   };
   paint();
   el.querySelector('#icons').addEventListener('click', (e) => {
@@ -63,8 +71,12 @@ export async function renderCategoryEdit(el, idArg) {
     const b = e.target.closest('.chip'); if (b) { color = b.dataset.color; paint(); }
   });
 
+  el.querySelector('#icon').addEventListener('input', (e) => { icon = e.target.value.trim(); });
+  el.querySelector('#color').addEventListener('input', (e) => { color = e.target.value; paint(); });
+
   el.querySelector('#form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    icon = el.querySelector('#icon').value.trim() || '🏷️';
     const name = el.querySelector('#name').value.trim();
     if (!name) {
       const err = el.querySelector('#error'); err.textContent = 'Enter a name'; err.hidden = false; return;

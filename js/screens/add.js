@@ -29,6 +29,7 @@ export async function renderAdd(el, id) {
           ${choices.map((c) => `
             <button type="button" class="chip" data-id="${esc(c.id)}" style="--c:${esc(c.color)}">
               ${esc(c.icon)} ${esc(c.name)}</button>`).join('')}
+          <a class="chip" href="#/category/new" style="text-decoration:none">+ New category</a>
         </div>
       </div>
       <label class="field">Date
