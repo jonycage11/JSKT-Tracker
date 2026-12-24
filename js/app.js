@@ -5,6 +5,7 @@ import { renderHistory } from './screens/history.js';
 import { renderHome } from './screens/home.js';
 import { renderBudget } from './screens/budget.js';
 import { renderReports } from './screens/reports.js';
+import { renderBackup } from './screens/backup.js';
 import { renderSettings } from './screens/settings.js';
 import { renderCategories, renderCategoryEdit } from './screens/categories.js';
 
@@ -16,6 +17,7 @@ const routes = {
   history: () => renderHistory(screen),
   budget: () => renderBudget(screen),
   settings: () => renderSettings(screen),
+  backup: () => renderBackup(screen),
   reports: () => renderReports(screen),
   categories: () => renderCategories(screen),
   category: (arg) => renderCategoryEdit(screen, arg),
@@ -38,7 +40,7 @@ async function route() {
   const [name, arg] = location.hash.replace(/^#\//, '').split('/');
   const key = routes[name] ? name : 'history';
   document.querySelectorAll('.bottom-nav a').forEach((a) => {
-    a.classList.toggle('active', a.dataset.tab === (['categories', 'category', 'reports'].includes(key) ? 'settings' : key));
+    a.classList.toggle('active', a.dataset.tab === (['categories', 'category', 'reports', 'backup'].includes(key) ? 'settings' : key));
   });
   screen.scrollTop = 0;
   window.scrollTo(0, 0);

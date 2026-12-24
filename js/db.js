@@ -163,3 +163,35 @@ export async function deleteCategory(id) {
   for (const b of (await getAll('budgets')).filter((b) => b.categoryId === id)) await remove('budgets', b.id);
   await remove('categories', id);
 }
+
+// ---- Backup and restore ----
+
+export async function exportAll() {
+  const [categories, budgets, expenses, settingRows] = await Promise.all([
+    getAll('categories'), getAll('budgets'), getAll('expenses'), getAll('settings')]);
+  const settings = {};
+  for (const row of settingRows) settings[row.key] = row.value;
+  return { categories, budgets, expenses, settings };
+}
+
+// Replaces ALL data in one transaction: if anything fails, nothing changes.
+export async function replaceAll({ categories, budgets, expenses, settings }) {
+  const db = await open();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(['categories', 'budgets', 'expenses', 'settings'], 'readwrite');
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Restore was cancelled'));
+    try {
+      for (const name of ['categories', 'budgets', 'expenses', 'settings']) tx.objectStore(name).clear();
+      categories.forEach((r) => tx.objectStore('categories').put(r));
+      budgets.forEach((r) => tx.objectStore('budgets').put(r));
+      expenses.forEach((r) => tx.objectStore('expenses').put(r));
+      for (const [key, value] of Object.entries(settings)) tx.objectStore('settings').put({ key, value });
+      tx.objectStore('settings').put({ key: 'schemaVersion', value: SCHEMA_VERSION });
+    } catch (err) {
+      tx.abort(); // undo the clear() calls so the existing data is kept
+      reject(err);
+    }
+  });
+}

@@ -2,6 +2,7 @@
 import { getCategories, getBudgets, getExpenses, getSetting } from '../db.js';
 import { summarizeMonth, addMonths } from '../calc.js';
 import { formatRupees, formatMonth, localDateString, monthKey } from '../format.js';
+import { backupDue } from '../backup.js';
 import { mountCopyBanner } from './budget.js';
 import { esc } from './util.js';
 
@@ -22,6 +23,8 @@ export async function renderHome(el) {
     getCategories({ includeArchived: true }), getBudgets(), getExpenses()]);
   const s = summarizeMonth({ categories, budgets, expenses, month, today });
 
+  const backupNeeded = backupDue({ lastBackupAt: await getSetting('lastBackupAt', null), hasData: expenses.length > 0 });
+
   // New month: remind to create last month's report (until it has been created once).
   const prev = addMonths(monthKey(today), -1);
   const reported = await getSetting('reportedMonths', []);
@@ -37,6 +40,7 @@ export async function renderHome(el) {
     </div>
     <div id="copy"></div>
     ${needsReport ? `<a class="card notice link-row" href="#/reports"><span>${esc(formatMonth(prev))} report is ready to create</span><span>›</span></a>` : ''}
+    ${backupNeeded ? '<a class="card notice link-row" href="#/backup"><span>Time to back up your data</span><span>›</span></a>' : ''}
     <section class="card summary s-${s.status}">
       <div class="big">
         <span>${s.remaining < 0 ? 'Over by' : 'Remaining'}</span>
