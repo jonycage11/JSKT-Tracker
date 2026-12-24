@@ -140,3 +140,12 @@ input.amount { font-size: 2.2rem; font-weight: 800; padding: 12px 14px; letter-s
 }
 .toast[hidden] { display: none; }
 .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+
+/* ---- Update banner ---- */
+.update-bar {
+  position: fixed; left: 12px; right: 12px; top: calc(70px + env(safe-area-inset-top)); z-index: 20; max-width: 616px; margin: 0 auto;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px;
+  background: #0f172a; color: #fff; border-radius: 14px; box-shadow: 0 8px 24px rgba(15,23,42,.3); font-weight: 600;
+}
+.update-bar[hidden] { display: none; }
+.update-bar button { font: inherit; font-weight: 700; padding: 8px 16px; border: 0; border-radius: 10px; background: #14b8a6; color: #04201f; cursor: pointer; }
