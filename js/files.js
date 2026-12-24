@@ -1,3 +1,10 @@
+// True when this device can send files through its share sheet (most phones).
+export function canShareFiles(mimeType) {
+  try {
+    return !!navigator.canShare?.({ files: [new File(['x'], 'test', { type: mimeType })] });
+  } catch { return false; }
+}
+
 // Save a file: use the phone's share sheet when it can share files, otherwise a normal download.
 export async function shareOrDownload(blob, filename) {
   const file = new File([blob], filename, { type: blob.type });

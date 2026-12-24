@@ -2,7 +2,7 @@
 import { getCategories, getBudgets, getExpenses, getSetting, setSetting } from '../db.js';
 import { buildReport, reportFileName } from '../reportdata.js';
 import { makeExcel, makePdf } from '../reports.js';
-import { shareOrDownload } from '../files.js';
+import { shareOrDownload, canShareFiles } from '../files.js';
 import { formatRupees, localDateString, monthKey } from '../format.js';
 import { addMonths } from '../calc.js';
 import { toast } from '../app.js';
@@ -33,6 +33,7 @@ export async function renderReports(el) {
     </div>
     <button class="btn primary" id="xlsx">Create Excel (.xlsx)</button>
     <button class="btn" id="pdf">Create PDF</button>
+    <div id="ready"></div>
     <p class="hint">Reports are made on your phone and are not saved automatically. Totals match the Home screen.</p>`;
 
   const paint = () => {
@@ -51,16 +52,36 @@ export async function renderReports(el) {
   paint();
 
   el.querySelector('#month').addEventListener('change', (e) => {
-    if (e.target.value) { chosen = e.target.value; paint(); }
+    if (e.target.value) { chosen = e.target.value; el.querySelector('#ready').innerHTML = ''; paint(); }
   });
+
+  // Share sheets only open straight after a tap (iPhone Safari is strict about this), and making a report
+  // takes a moment. So on phones: tap Create, then tap "Save or share". Elsewhere it downloads at once.
+  async function save(blob, name, month) {
+    const result = await shareOrDownload(blob, name);
+    if (result !== 'cancelled') {
+      await markReported(month);
+      toast(result === 'shared' ? 'Report ready' : 'Report downloaded');
+    }
+  }
 
   async function create(button, make, ext) {
     const label = button.textContent;
+    const ready = el.querySelector('#ready');
+    ready.innerHTML = '';
     button.disabled = true; button.textContent = 'Creating…';
     try {
-      const r = report();
-      const result = await shareOrDownload(await make(r), reportFileName(chosen, ext));
-      if (result !== 'cancelled') { await markReported(chosen); toast(result === 'shared' ? 'Report ready' : 'Report downloaded'); }
+      const month = chosen;
+      const blob = await make(report());
+      const name = reportFileName(month, ext);
+      if (canShareFiles(blob.type)) {
+        ready.innerHTML = `<button class="btn primary" id="save">Save or share ${esc(name)}</button>`;
+        ready.querySelector('#save').addEventListener('click', async () => {
+          try { await save(blob, name, month); } catch (err) { alert('Could not save the report: ' + err.message); }
+        });
+      } else {
+        await save(blob, name, month);
+      }
     } catch (err) {
       alert('Could not create the report: ' + err.message);
     } finally {

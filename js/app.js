@@ -36,6 +36,44 @@ export function toast(message) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
 }
 
+// ---- Offline support and updates ----
+let swReg = null;
+
+function showUpdate(worker) {
+  const bar = document.getElementById('update');
+  bar.hidden = false;
+  document.getElementById('update-btn').onclick = () => worker.postMessage('SKIP_WAITING');
+}
+
+function setupServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return; // first install: nothing to reload
+    reloading = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    swReg = reg;
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const worker = reg.installing;
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdate(worker);
+      });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => { /* app still works online without it */ });
+}
+
+// Used by Settings. Resolves to 'update', 'latest' or 'unavailable'.
+export async function checkForUpdate() {
+  if (!swReg) return 'unavailable';
+  try { await swReg.update(); } catch { return 'unavailable'; }
+  return swReg.waiting || swReg.installing ? 'update' : 'latest';
+}
+
 async function route() {
   const [name, arg] = location.hash.replace(/^#\//, '').split('/');
   const key = routes[name] ? name : 'history';
@@ -50,6 +88,7 @@ async function route() {
 async function start() {
   await seedIfEmpty();
   requestPersistence();
+  setupServiceWorker();
   window.addEventListener('hashchange', route);
   if (!location.hash) location.hash = '#/history';
   else route();

@@ -6,6 +6,12 @@
   <meta name="theme-color" content="#0b3b3a">
   <meta name="apple-mobile-web-app-title" content="JSKT Tracker">
   <title>JSKT Tracker</title>
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -14,6 +20,9 @@
     <div><strong>JSKT Tracker</strong><small>Personal budget &amp; expenses</small></div>
   </header>
   <main id="screen" aria-live="polite"></main>
+  <div id="update" class="update-bar" hidden>
+    <span>A new version is ready.</span><button id="update-btn" type="button">Update</button>
+  </div>
   <div id="toast" class="toast" hidden></div>
   <nav class="bottom-nav" aria-label="Main">
     <a href="#/home" data-tab="home"><span class="ico">🏠</span>Home</a>
