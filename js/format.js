@@ -61,3 +61,9 @@ export function formatMonth(key) {
     'August', 'September', 'October', 'November', 'December'];
   return `${names[m - 1]} ${y}`;
 }
+
+// "2026-06-24" -> "24 Jun 2026"
+export function formatDateShort(dateString) {
+  const d = parseDate(dateString);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}

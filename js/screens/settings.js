@@ -12,7 +12,8 @@ export async function renderSettings(el) {
       </label>
     </div>
     <a class="card link-row" href="#/categories"><span>🏷️ Categories</span><span>›</span></a>
-    <div class="card empty">Reports and backup arrive in the next phases.</div>`;
+    <a class="card link-row" href="#/reports"><span>📊 Reports (Excel &amp; PDF)</span><span>›</span></a>
+    <div class="card empty">Backup and restore arrive in the next phase.</div>`;
   el.querySelector('#name').addEventListener('change', async (e) => {
     await setSetting('userName', e.target.value.trim());
     toast('Name saved');

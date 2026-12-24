@@ -1,5 +1,5 @@
 // Home dashboard: month total plus one card per category.
-import { getCategories, getBudgets, getExpenses } from '../db.js';
+import { getCategories, getBudgets, getExpenses, getSetting } from '../db.js';
 import { summarizeMonth, addMonths } from '../calc.js';
 import { formatRupees, formatMonth, localDateString, monthKey } from '../format.js';
 import { mountCopyBanner } from './budget.js';
@@ -22,6 +22,12 @@ export async function renderHome(el) {
     getCategories({ includeArchived: true }), getBudgets(), getExpenses()]);
   const s = summarizeMonth({ categories, budgets, expenses, month, today });
 
+  // New month: remind to create last month's report (until it has been created once).
+  const prev = addMonths(monthKey(today), -1);
+  const reported = await getSetting('reportedMonths', []);
+  const needsReport = month === monthKey(today) && !reported.includes(prev)
+    && expenses.some((e) => monthKey(e.date) === prev);
+
   el.innerHTML = `
     <h1>Home</h1>
     <div class="month-nav">
@@ -30,6 +36,7 @@ export async function renderHome(el) {
       <button class="icon-btn" id="next" aria-label="Next month">›</button>
     </div>
     <div id="copy"></div>
+    ${needsReport ? `<a class="card notice link-row" href="#/reports"><span>${esc(formatMonth(prev))} report is ready to create</span><span>›</span></a>` : ''}
     <section class="card summary s-${s.status}">
       <div class="big">
         <span>${s.remaining < 0 ? 'Over by' : 'Remaining'}</span>
