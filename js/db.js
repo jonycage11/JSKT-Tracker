@@ -105,3 +105,61 @@ export async function requestPersistence() {
   } catch { /* not supported */ }
   return false;
 }
+
+// ---- Budgets (one per category per month; id is month + category so there are no duplicates) ----
+
+const budgetId = (month, categoryId) => `${month}_${categoryId}`;
+
+export async function getBudgets(month) {
+  const all = await getAll('budgets');
+  return month ? all.filter((b) => b.month === month) : all;
+}
+
+// amountPaise of 0/null removes the budget.
+export async function saveBudget(month, categoryId, amountPaise) {
+  if (!amountPaise) return remove('budgets', budgetId(month, categoryId));
+  return put('budgets', { id: budgetId(month, categoryId), month, categoryId, amountPaise });
+}
+
+export async function copyBudgets(fromMonth, toMonth) {
+  for (const b of await getBudgets(fromMonth)) await saveBudget(toMonth, b.categoryId, b.amountPaise);
+}
+
+// ---- Categories ----
+
+export async function saveCategory(data) {
+  const all = await getAll('categories');
+  const existing = data.id ? all.find((c) => c.id === data.id) : null;
+  const category = existing
+    ? { ...existing, name: data.name, color: data.color, icon: data.icon }
+    : {
+      id: newId(), name: data.name, color: data.color, icon: data.icon,
+      sortOrder: all.reduce((m, c) => Math.max(m, c.sortOrder), -1) + 1, archived: false,
+    };
+  await put('categories', category);
+  return category;
+}
+
+export async function setArchived(id, archived) {
+  const c = await get('categories', id);
+  await put('categories', { ...c, archived });
+}
+
+export async function moveCategory(id, direction) {
+  const list = await getCategories({ includeArchived: true });
+  const i = list.findIndex((c) => c.id === id);
+  const j = i + direction;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  for (const [n, c] of list.entries()) if (c.sortOrder !== n) await put('categories', { ...c, sortOrder: n });
+}
+
+export async function countExpensesIn(categoryId) {
+  return (await getAll('expenses')).filter((e) => e.categoryId === categoryId).length;
+}
+
+// Used only for categories with no expenses. Also removes their budgets.
+export async function deleteCategory(id) {
+  for (const b of (await getAll('budgets')).filter((b) => b.categoryId === id)) await remove('budgets', b.id);
+  await remove('categories', id);
+}

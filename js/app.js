@@ -2,16 +2,21 @@
 import { seedIfEmpty, requestPersistence } from './db.js';
 import { renderAdd } from './screens/add.js';
 import { renderHistory } from './screens/history.js';
-import { renderPlaceholder } from './screens/placeholder.js';
+import { renderHome } from './screens/home.js';
+import { renderBudget } from './screens/budget.js';
+import { renderSettings } from './screens/settings.js';
+import { renderCategories, renderCategoryEdit } from './screens/categories.js';
 
 const screen = document.getElementById('screen');
 
 const routes = {
-  home: () => renderPlaceholder(screen, 'Home', 'The dashboard arrives in phase 2.'),
+  home: () => renderHome(screen),
   add: (arg) => renderAdd(screen, arg),
   history: () => renderHistory(screen),
-  budget: () => renderPlaceholder(screen, 'Budget', 'Monthly budgets arrive in phase 2.'),
-  settings: () => renderPlaceholder(screen, 'Settings', 'Categories, reports and backup arrive in later phases.'),
+  budget: () => renderBudget(screen),
+  settings: () => renderSettings(screen),
+  categories: () => renderCategories(screen),
+  category: (arg) => renderCategoryEdit(screen, arg),
 };
 
 export function go(path) {
@@ -31,7 +36,7 @@ async function route() {
   const [name, arg] = location.hash.replace(/^#\//, '').split('/');
   const key = routes[name] ? name : 'history';
   document.querySelectorAll('.bottom-nav a').forEach((a) => {
-    a.classList.toggle('active', a.dataset.tab === key);
+    a.classList.toggle('active', a.dataset.tab === (key === 'categories' || key === 'category' ? 'settings' : key));
   });
   screen.scrollTop = 0;
   window.scrollTo(0, 0);
